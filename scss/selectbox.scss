@@ -66,6 +66,11 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
     --selectbox-multi-item-focus-background-color: #ccc;
     --selectbox-multi-item-remove-color: #999;
 
+    --selectbox-open-indicator-transform: translateY(0) rotate(135deg);
+    --selectbox-open-indicator-transform-rtl: translateY(0) rotate(135deg);
+    --selectbox-open-indicator-open-transform: translateY(50%) rotate(-45deg);
+    --selectbox-open-indicator-open-transform-rtl: translateY(50%) rotate(315deg);
+
     // A row of [content][controls]: the controls take their own room, so nothing has to reserve it.
     // For a block-level box, override with `display: flex` (not `block`).
     position: relative;
@@ -191,7 +196,7 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
     width: 1em;
     height: 0.5em;
     overflow: hidden;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 
     &::before {
@@ -199,27 +204,33 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
         border-color: var(--selectbox-open-indicator-color);
         border-width: 1.5px 1.5px 0 0;
         content: '';
-        display: inline-block;
+        display: block;
         height: 0.45em;
-        left: 0.2em;
+        inset-inline-start: 0.2em;
         position: relative;
         top: -0.18em;
         // Keep the same transform functions in every state: then the angles interpolate as written,
         // instead of through a matrix (where the browser picks the turn direction itself).
-        transform: translateY(0) rotate(135deg);
+        transform: var(--selectbox-open-indicator-transform);
         vertical-align: top;
         width: 0.45em;
         transition: transform 150ms cubic-bezier(1, -0.115, 0.975, 0.855);
     }
 
+    @include insideRtlSelectBox() {
+        &::before {
+            transform: var(--selectbox-open-indicator-transform-rtl);
+        }
+    }
+
     .selectbox__open_list &::before {
-        transform: translateY(50%) rotate(-45deg);
+        transform: var(--selectbox-open-indicator-open-transform);
     }
 
     // Same end pose as LTR (315deg = -45deg), reached by turning the mirrored way: 135deg -> 315deg
     @include insideRtlSelectBox('.selectbox__open_list') {
         &::before {
-            transform: translateY(50%) rotate(315deg);
+            transform: var(--selectbox-open-indicator-open-transform-rtl);
         }
     }
 }
