@@ -27,13 +27,16 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
 
 .selectbox {
     --selectbox-border-radius: 4px;
-    --selectbox-open-indicator-spacing: 0.25em;
-    --selectbox-open-indicator-width: 1.2em;
-    --selectbox-spinner-spacing: 0.125em;
-    --selectbox-spinner-width: 1.2em;
-    --selectbox-clear-spacing: 0.125em;
-    --selectbox-clear-width: 1.2em;
+    // Inline-start of the box, and inline-end after the controls (or after the content, when there are none)
     --selectbox-horz-padding: 0.5em;
+    // Between the content and the controls
+    --selectbox-controls-spacing: 0.5em;
+    // Between adjacent controls
+    --selectbox-controls-gap: 0.125em;
+    // Minimum width of each control; the control is centered in it
+    --selectbox-open-indicator-width: 0.65em;
+    --selectbox-spinner-width: 1.2em;
+    --selectbox-clear-width: 1.2em;
 
     --selectbox-single-top-padding: 0.1667em;
     --selectbox-single-bottom-padding: 0.3334em;
@@ -66,10 +69,10 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
     --selectbox-multi-item-focus-background-color: #ccc;
     --selectbox-multi-item-remove-color: #999;
 
-    --selectbox-open-indicator-transform: translateY(0) rotate(135deg);
-    --selectbox-open-indicator-transform-rtl: translateY(0) rotate(135deg);
-    --selectbox-open-indicator-open-transform: translateY(50%) rotate(-45deg);
-    --selectbox-open-indicator-open-transform-rtl: translateY(50%) rotate(315deg);
+    --selectbox-open-indicator-transform: perspective(1px) translateZ(0) rotate(0deg);
+    --selectbox-open-indicator-transform-rtl: perspective(1px) translateZ(0) rotate(0deg);
+    --selectbox-open-indicator-open-transform: perspective(1px) translateZ(0) rotate(-180deg);
+    --selectbox-open-indicator-open-transform-rtl: perspective(1px) translateZ(0) rotate(180deg);
 
     // A row of [content][controls]: the controls take their own room, so nothing has to reserve it.
     // For a block-level box, override with `display: flex` (not `block`).
@@ -88,6 +91,7 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
     background-color: var(--selectbox-background-color);
     border-radius: var(--selectbox-border-radius);
     border: solid var(--selectbox-border-color) 1px;
+    padding-inline: var(--selectbox-horz-padding);
 
     &.selectbox__rtl {
         direction: rtl;
@@ -152,24 +156,33 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
-    padding: 0 var(--selectbox-horz-padding);
+    padding: 0;
 
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-// Each control takes at least its `--*-width`, and sits `--*-spacing` away from the inline-end of that room.
+// Sits `--selectbox-controls-spacing` after the content, with `--selectbox-controls-gap` between controls.
+// Each control takes at least its `--*-width`, and is centered in it.
 // Above the content, as the single-mode search field is absolutely positioned and may run under them.
 // Zero height: the controls never make the box taller, they overflow evenly around its vertical center.
 .selectbox__controls {
     flex: none;
     display: flex;
     align-items: center;
+    gap: var(--selectbox-controls-gap);
     height: 0;
+    margin-inline-start: var(--selectbox-controls-spacing);
     position: relative;
     z-index: 2;
 
     &:empty {
+        display: none;
+    }
+
+    // Disabled/readonly hide the clear button: if it's the only control, drop the group and its spacing too
+    .selectbox[aria-disabled=true] > &:not(:has(> :not(.selectbox__clear))),
+    .selectbox[aria-readonly=true] > &:not(:has(> :not(.selectbox__clear))) {
         display: none;
     }
 }
@@ -184,20 +197,19 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
 .selectbox__clear,
 .selectbox__spinner {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
 }
 
 .selectbox__open_indicator {
-    // The arrow is drawn in a 1em box: the rest of the width is split around it
-    padding-inline-start: max(0px, calc(var(--selectbox-open-indicator-width) - 1em - var(--selectbox-open-indicator-spacing)));
-    margin-inline-end: var(--selectbox-open-indicator-spacing);
     font-size: 1em;
     box-sizing: content-box;
-    width: 1em;
-    height: 0.5em;
+    width: max(0px, var(--selectbox-open-indicator-width, 0.65em));
+    height: 0.65em;
     overflow: hidden;
     text-align: start;
     cursor: pointer;
+    transform: var(--selectbox-open-indicator-transform);
+    transition: transform 150ms cubic-bezier(1, -0.115, 0.975, 0.855);
 
     &::before {
         border-style: solid;
@@ -205,39 +217,30 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
         border-width: 1.5px 1.5px 0 0;
         content: '';
         display: block;
-        height: 0.45em;
-        inset-inline-start: 0.2em;
-        position: relative;
-        top: -0.18em;
-        // Keep the same transform functions in every state: then the angles interpolate as written,
-        // instead of through a matrix (where the browser picks the turn direction itself).
-        transform: var(--selectbox-open-indicator-transform);
-        vertical-align: top;
         width: 0.45em;
-        transition: transform 150ms cubic-bezier(1, -0.115, 0.975, 0.855);
+        height: 0.45em;
+        position: absolute;
+        left: 50%;
+        top: calc(50% - 0.1em);
+        transform: translateY(-50%) translateX(calc(-50% + 0.5px)) rotate(135deg)
     }
 
     @include insideRtlSelectBox() {
-        &::before {
-            transform: var(--selectbox-open-indicator-transform-rtl);
-        }
+        transform: var(--selectbox-open-indicator-transform-rtl);
     }
 
-    .selectbox__open_list &::before {
+    .selectbox__open_list & {
         transform: var(--selectbox-open-indicator-open-transform);
     }
 
     // Same end pose as LTR (315deg = -45deg), reached by turning the mirrored way: 135deg -> 315deg
     @include insideRtlSelectBox('.selectbox__open_list') {
-        &::before {
-            transform: var(--selectbox-open-indicator-open-transform-rtl);
-        }
+        transform: var(--selectbox-open-indicator-open-transform-rtl);
     }
 }
 
 .selectbox__clear {
     min-width: var(--selectbox-clear-width);
-    padding-inline-end: var(--selectbox-clear-spacing);
 
     > button {
         box-sizing: border-box;
@@ -272,7 +275,6 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
 
 .selectbox__spinner {
     min-width: var(--selectbox-spinner-width);
-    padding-inline-end: var(--selectbox-spinner-spacing);
 
     &::before {
         content: '';
@@ -345,7 +347,7 @@ $selectbox-rtl-condition: ':where(.selectbox__rtl, :dir(rtl):not(.selectbox__ltr
     min-height: 1em;
     max-width: 100%;
     margin: 0;
-    padding: var(--selectbox-single-top-padding) var(--selectbox-horz-padding) var(--selectbox-single-bottom-padding) var(--selectbox-horz-padding);
+    padding: var(--selectbox-single-top-padding) 0 var(--selectbox-single-bottom-padding);
     color: currentColor;
 
     &:empty::after { content: '\200b'; }
@@ -437,6 +439,7 @@ input.selectbox__search_field {
 	}
 }
 
+// The wrapper is positioned at the root's padding edge, so this padding lines the text up with the value
 .selectbox__single input.selectbox__search_field {
     padding: 0 var(--selectbox-horz-padding);
 }
