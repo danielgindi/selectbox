@@ -361,6 +361,10 @@ class DropList {
 
         let classes = [baseClass];
 
+        // Same as `_syncBaseClasses()`, so a `direction` passed at construction (e.g. to a sublist) takes effect
+        if (p.direction === 'ltr' || p.direction === 'rtl')
+            classes.push(`${p.baseClassName}__` + p.direction);
+
         if (p.additionalClasses) {
             classes = classes.concat((p.additionalClasses + '').split(' ').filter(x => x));
         }
